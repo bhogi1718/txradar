@@ -51,7 +51,6 @@ export async function GET(request: NextRequest) {
 
     const body: TransactionsResponse = { chain, address, ...value, cached: hit };
     return ok(body, {
-      request,
       maxAge: value.incomplete ? 0 : 60,
       headers: { "x-cache": hit ? "HIT" : "MISS" },
     });

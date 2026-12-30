@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = 3100;
+const ESPLORA_PORT = 3101;
 const CI = Boolean(process.env.CI);
 
 /**
@@ -32,10 +33,20 @@ export default defineConfig({
     },
     { name: "mobile", use: { ...devices["Pixel 7"] }, testMatch: /responsive\.spec\.ts/ },
   ],
-  webServer: {
-    command: `npm run start -- --port ${PORT}`,
-    url: `http://localhost:${PORT}/api/health`,
-    reuseExistingServer: !CI,
-    timeout: 120_000,
-  },
+  webServer: [
+    {
+      command: "node e2e/fake-esplora.mjs",
+      url: `http://127.0.0.1:${ESPLORA_PORT}/health`,
+      env: { PORT: String(ESPLORA_PORT) },
+      reuseExistingServer: !CI,
+    },
+    {
+      command: `npm run start -- --port ${PORT}`,
+      url: `http://localhost:${PORT}/api/health`,
+      // Only the full-stack spec reaches it; the rest mock /api in the browser.
+      env: { ESPLORA_BASE_URL: `http://127.0.0.1:${ESPLORA_PORT}` },
+      reuseExistingServer: !CI,
+      timeout: 120_000,
+    },
+  ],
 });
