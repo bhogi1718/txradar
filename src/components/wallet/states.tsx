@@ -66,6 +66,14 @@ function describe(error: Error, chain: Chain) {
   }
   switch (error.code) {
     case "RATE_LIMITED":
+      // No provider means this server's own limiter, not an explorer.
+      if (!error.provider) {
+        return {
+          icon: Clock,
+          title: "Too many requests",
+          body: "You're scanning faster than this server allows. This clears on its own.",
+        };
+      }
       return {
         icon: Clock,
         title: "The explorer asked us to slow down",

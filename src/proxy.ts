@@ -37,9 +37,20 @@ function limitApi(request: NextRequest): NextResponse {
  * Content-Security-Policy header and stamps it on its own scripts; the
  * layout reads x-nonce for next-themes' inline theme script.
  */
+function isDecodable(pathname: string): boolean {
+  try {
+    decodeURIComponent(pathname);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   if (pathname.startsWith("/api/")) return limitApi(request);
+  // Next's router throws (500) on a malformed %-escape; it's just a bad URL.
+  if (!isDecodable(pathname)) return new NextResponse("Bad Request", { status: 400 });
 
   const nonce = createNonce();
   const csp = buildCsp(nonce, { dev: process.env.NODE_ENV === "development" });

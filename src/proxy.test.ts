@@ -17,6 +17,11 @@ describe("proxy", () => {
     });
   });
 
+  it("answers a malformed URL escape with 400, not a crash", () => {
+    const res = proxy(new NextRequest("http://localhost/ethereum/%E0%A4%A"));
+    expect(res.status).toBe(400);
+  });
+
   it("still serves pages with a CSP while the API is throttled", () => {
     const page = proxy(new NextRequest("http://localhost/"));
     expect(page.status).toBe(200);

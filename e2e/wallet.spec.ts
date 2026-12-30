@@ -4,6 +4,7 @@ import {
   BINANCE_14,
   BTC_WALLET,
   ETH_WALLET,
+  defaultHistories,
   mockApi,
   PEER,
   PEER_OF_PEER,
@@ -181,6 +182,40 @@ test.describe("wallet page", () => {
       "asked us to slow down",
     );
     await expect(page.getByRole("button", { name: /Retry in \ds/ })).toBeDisabled();
+  });
+
+  test("warns when a secondary list is missing and recovers on retry", async ({
+    page,
+  }) => {
+    await mockApi(page);
+    let calls = 0;
+    await page.route("**/api/transactions**", async (route) => {
+      calls += 1;
+      await route.fulfill({
+        json: {
+          data: {
+            chain: "ethereum",
+            address: ETH_WALLET,
+            transactions: defaultHistories()[ETH_WALLET]![0],
+            nextCursor: null,
+            fetchedAt: new Date().toISOString(),
+            cached: false,
+            ...(calls === 1 && { incomplete: ["tokens"] }),
+          },
+        },
+      });
+    });
+    await page.goto(`/ethereum/${ETH_WALLET}`);
+
+    const notice = page.getByRole("status").filter({ hasText: "token transfers" });
+    await expect(notice).toBeVisible();
+    await notice.getByRole("button", { name: "Retry" }).click();
+    await expect(notice).toHaveCount(0);
+  });
+
+  test("treats a malformed URL escape as not found", async ({ page }) => {
+    const res = await page.goto("/ethereum/%E0%A4%A");
+    expect(res!.status()).toBeLessThan(500);
   });
 
   test("hides unlisted (spam) tokens by default and reveals them on request", async ({

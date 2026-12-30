@@ -150,6 +150,7 @@ export async function mockApi(page: Page, options: MockOptions = {}) {
             error: {
               code: failure.code,
               message: failure.message,
+              provider: "etherscan",
               retryAfter: failure.retryAfter,
             },
           },
