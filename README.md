@@ -15,7 +15,7 @@ exposure on one radar-style dashboard. No signup, no paid services.
 ![TypeScript strict](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)
 ![Tailwind CSS 4](https://img.shields.io/badge/Tailwind-4-38bdf8?logo=tailwindcss&logoColor=white)
 <br />
-![Tests](https://img.shields.io/badge/tests-316%20unit%20%2B%2029%20e2e-2ea44f)
+![Tests](https://img.shields.io/badge/tests-325%20unit%20%2B%2032%20e2e-2ea44f)
 ![Coverage gate](https://img.shields.io/badge/coverage-gated%20in%20CI-2ea44f)
 ![Lighthouse](https://img.shields.io/badge/Lighthouse-99%20%7C%20100%20%7C%20100-f97316?logo=lighthouse&logoColor=white)
 ![WCAG 2.1 AA](https://img.shields.io/badge/a11y-WCAG%202.1%20AA-6f42c1)
@@ -187,7 +187,13 @@ the sample wallets.
 | `COINGECKO_API_KEY` | Optional | Raises price rate limits; works without it           |
 | `ESPLORA_BASE_URL`  | Optional | Use a different Bitcoin Esplora (e.g. mempool.space) |
 
+| `RATE_LIMIT_PER_MINUTE` | Optional | API requests per client per minute (default 240) |
+
 For the fastest experience, run the production build: `npm run build && npm start`.
+
+**With Docker:** `docker compose up -d --build`, then open the same address. To host it for
+others, read the [deployment guide](DEPLOYMENT.md) first. Changes are listed in the
+[changelog](CHANGELOG.md).
 
 > [!NOTE]
 > Keys stay on your machine. `.env.local` is gitignored, and keys are only used server-side;
@@ -245,8 +251,8 @@ flowchart LR
 
 | Gate                 | Result                                                                  |
 | -------------------- | ----------------------------------------------------------------------- |
-| **Unit/integration** | 316 tests (Vitest); adapters run against recorded explorer responses    |
-| **End-to-end**       | 29 tests (Playwright) on the production build, desktop and phone        |
+| **Unit/integration** | 325 tests (Vitest); adapters run against recorded explorer responses    |
+| **End-to-end**       | 32 tests (Playwright) on the production build, desktop and phone        |
 | **Coverage**         | Enforced on every push: ≥78% lines, ≥73% branches, ≥68% functions       |
 | **Accessibility**    | axe WCAG 2.1 A/AA scans of every page, in both themes                   |
 | **Lighthouse**       | Performance **99** / Accessibility **100** / Best Practices **100**     |
@@ -273,7 +279,7 @@ flowchart LR
 <details>
 <summary><b>Performance details</b></summary>
 
-- **Gzipped API responses.** A 1,000-transaction page shrinks from ~680 KB to ~90 KB.
+- **Compressed responses.** Next.js gzips pages and API responses.
 - **Server-side cache with request coalescing**, so repeat views and parallel requests cost
   one upstream call.
 - **Paginated table.** Thousands of transactions stay smooth.
