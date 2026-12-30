@@ -1,6 +1,7 @@
 import { ZodError, type ZodType } from "zod";
 
 import { isUpstreamError, type UpstreamErrorCode } from "@/lib/chains/errors";
+import { log } from "@/lib/log";
 
 /**
  * Every API route speaks this envelope so the client has exactly one shape
@@ -94,11 +95,17 @@ export function parseQuery<T>(
  */
 export function handleError(
   err: unknown,
-  log: (e: unknown) => void = console.error,
+  report: (e: unknown) => void = (e) => log.error("api.unhandled", { error: e }),
 ): Response {
   if (err instanceof ZodError) return invalid(err);
 
   if (isUpstreamError(err)) {
+    log.warn("upstream.error", {
+      provider: err.provider,
+      code: err.code,
+      status: err.status,
+      message: err.message,
+    });
     return fail(err.httpStatus, {
       code: err.code,
       message: err.message,
@@ -107,6 +114,6 @@ export function handleError(
     });
   }
 
-  log(err);
+  report(err);
   return fail(500, { code: "INTERNAL", message: "Something went wrong on our side." });
 }

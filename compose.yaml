@@ -1,0 +1,18 @@
+services:
+  txradar:
+    build: .
+    image: txradar:latest
+    ports:
+      # Bound to this machine only. Put a TLS reverse proxy in front to go public.
+      - "127.0.0.1:${PORT:-3000}:3000"
+    env_file:
+      - path: .env.local
+        required: false
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/.next/cache
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true

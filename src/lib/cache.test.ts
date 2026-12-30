@@ -100,3 +100,17 @@ describe("TtlCache", () => {
     expect(sharedCache("x")).not.toBe(sharedCache("y"));
   });
 });
+
+describe("TtlCache weight bound", () => {
+  it("evicts the oldest entries until the total weight fits", () => {
+    const cache = new TtlCache<number>({ maxWeight: 10, weigh: (v) => v as number });
+    cache.set("a", 4, 1000);
+    cache.set("b", 4, 1000);
+    cache.set("b", 5, 1000);
+    expect(cache.size).toBe(2);
+    cache.set("c", 6, 1000);
+    expect(cache.get("a")).toBeUndefined();
+    expect(cache.get("b")).toBeUndefined();
+    expect(cache.get("c")?.value).toBe(6);
+  });
+});

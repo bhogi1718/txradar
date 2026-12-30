@@ -18,7 +18,12 @@ type CachedResult = {
   fetchedAt: string;
 };
 
-const cache = sharedCache<CachedResult>("transactions", { maxEntries: 500 });
+// Bounded by rows, not just pages: one page can be 1,000 rows (~700 KB).
+const cache = sharedCache<CachedResult>("transactions", {
+  maxEntries: 500,
+  maxWeight: 100_000,
+  weigh: (result) => (result as CachedResult).transactions.length,
+});
 
 const ttlFor = (result: CachedResult) => (result.incomplete ? INCOMPLETE_TTL_MS : TTL_MS);
 
