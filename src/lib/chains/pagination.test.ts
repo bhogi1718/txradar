@@ -179,15 +179,20 @@ describe("tron pagination", () => {
         ? json({ data: [], success: true, meta: { fingerprint: "fpT" } })
         : json({ ...tronFixture, meta: { ...tronFixture.meta, fingerprint: "fpN" } }),
     );
-    const page = await createTronAdapter(undefined).fetchTransactions(T);
+    const page = await createTronAdapter(undefined, { spacingMs: 0 }).fetchTransactions(
+      T,
+    );
     expect(decodeTronCursor(page.nextCursor!)).toEqual({ native: "fpN", trc20: "fpT" });
   });
 
   it("only re-fetches lists that have more, passing their fingerprint", async () => {
     fetchMock.mockResolvedValue(json({ ...tronFixture, meta: { at: 1 } }));
-    const page = await createTronAdapter(undefined).fetchTransactions(T, {
-      cursor: encodeTronCursor({ native: "fpN", trc20: null })!,
-    });
+    const page = await createTronAdapter(undefined, { spacingMs: 0 }).fetchTransactions(
+      T,
+      {
+        cursor: encodeTronCursor({ native: "fpN", trc20: null })!,
+      },
+    );
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(urlOf(0).pathname).toMatch(/\/transactions$/);
     expect(urlOf(0).searchParams.get("fingerprint")).toBe("fpN");

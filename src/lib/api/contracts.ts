@@ -51,6 +51,8 @@ export const transactionsResponseSchema = z.object({
   transactions: transactionListSchema,
   /** Pass as `cursor` for the next (older) page; null when history is exhausted. */
   nextCursor: z.string().nullable(),
+  /** Secondary lists the explorer failed to return for this page. */
+  incomplete: z.array(z.enum(["tokens", "internal"])).optional(),
   /** ISO timestamp of when the upstream was actually queried. */
   fetchedAt: z.string(),
   /** True when served from the server-side cache. */

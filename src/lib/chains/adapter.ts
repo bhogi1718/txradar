@@ -10,11 +10,16 @@ export type FetchTransactionsOptions = {
   revalidate?: number | false;
 };
 
+/** Secondary lists an adapter can lose without losing the native history. */
+export type IncompleteSource = "tokens" | "internal";
+
 export type TransactionPage = {
   /** Newest first, normalized and validated. */
   transactions: Transaction[];
   /** Pass back as `cursor` to fetch older history; null when there is none. */
   nextCursor: string | null;
+  /** Lists that failed to load for this page; absent when the page is whole. */
+  incomplete?: IncompleteSource[];
 };
 
 export interface ChainAdapter {

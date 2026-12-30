@@ -101,7 +101,8 @@ const tronCursorSchema = z.object({
 });
 
 export function encodeTronCursor(c: TronCursor): string | null {
-  return c.native || c.trc20 ? JSON.stringify(c) : null;
+  // "" is a list to retry from its newest page, so only null means exhausted.
+  return c.native !== null || c.trc20 !== null ? JSON.stringify(c) : null;
 }
 
 export function decodeTronCursor(cursor: string | undefined): TronCursor | null {
@@ -233,7 +234,13 @@ export { mergeTokenTransfers } from "./merge";
 
 // --- Adapter --------------------------------------------------------------
 
-export function createTronAdapter(apiKey: string | undefined): ChainAdapter {
+/** Keyless TronGrid rejects back-to-back requests, so they're spaced out. */
+const KEYLESS_SPACING_MS = 1100;
+
+export function createTronAdapter(
+  apiKey: string | undefined,
+  { spacingMs = apiKey ? 0 : KEYLESS_SPACING_MS }: { spacingMs?: number } = {},
+): ChainAdapter {
   return {
     chain: "tron",
 
@@ -260,33 +267,46 @@ export function createTronAdapter(apiKey: string | undefined): ChainAdapter {
       const wantNative = !cursor || cursor.native !== null;
       const wantTrc20 = !cursor || cursor.trc20 !== null;
 
-      const [data, trc20] = await Promise.all([
+      const loadNative = () =>
         wantNative
           ? fetchJson(`${base}/transactions?${params(cursor?.native ?? null)}`, {
               ...common,
               schema: tronGridResponseSchema,
             })
-          : null,
-        // Token history is enrichment: if it fails, still show native history.
+          : Promise.resolve(null);
+      // Token history is enrichment: if it fails, still show native history.
+      const loadTrc20 = () =>
         wantTrc20
           ? fetchJson(`${base}/transactions/trc20?${params(cursor?.trc20 ?? null)}`, {
               ...common,
               schema: trc20ResponseSchema,
-            }).catch(() => null)
-          : null,
-      ]);
+            }).catch(() => undefined)
+          : Promise.resolve(null);
+
+      let data: Awaited<ReturnType<typeof loadNative>>;
+      let trc20: Awaited<ReturnType<typeof loadTrc20>>;
+      if (spacingMs > 0 && wantNative && wantTrc20) {
+        data = await loadNative();
+        await new Promise((resolve) => setTimeout(resolve, spacingMs));
+        trc20 = await loadTrc20();
+      } else {
+        [data, trc20] = await Promise.all([loadNative(), loadTrc20()]);
+      }
 
       const native = data?.data.map((tx) => normalizeTronGridTx(tx, address)) ?? [];
       const tokens = trc20?.data.map((t) => normalizeTrc20Transfer(t, address)) ?? [];
 
+      // `undefined` = the request failed; its cursor stays put so it's retried.
+      const failed = trc20 === undefined;
+
       return {
+        ...(failed && { incomplete: ["tokens" as const] }),
         transactions: sortNewestFirst(
           transactionListSchema.parse(mergeTokenTransfers(native, tokens)),
         ),
         nextCursor: encodeTronCursor({
           native: data?.meta.fingerprint ?? null,
-          // A failed token request ends token paging rather than retrying forever.
-          trc20: trc20?.meta?.fingerprint ?? null,
+          trc20: failed ? (cursor?.trc20 ?? "") : (trc20?.meta?.fingerprint ?? null),
         }),
       };
     },

@@ -75,7 +75,7 @@ export class TtlCache<V = unknown> {
    */
   async getOrLoad(
     key: string,
-    ttlMs: number,
+    ttlMs: number | ((value: V) => number),
     load: () => Promise<V>,
   ): Promise<CacheLookup<V>> {
     const cached = this.get(key);
@@ -88,7 +88,7 @@ export class TtlCache<V = unknown> {
     }
 
     const value = await pending;
-    this.set(key, value, ttlMs);
+    this.set(key, value, typeof ttlMs === "function" ? ttlMs(value) : ttlMs);
     return { value, hit: false, ageMs: 0 };
   }
 }
