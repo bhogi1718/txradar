@@ -6,7 +6,7 @@ export function SiteFooter() {
           Data from Etherscan, Blockstream Esplora, TronGrid and CoinGecko. Read-only —
           TxRadar never asks for keys or signatures.
         </p>
-        <p className="mono-data">Runs on your machine</p>
+        <p className="mono-data">Open block-explorer data</p>
       </div>
     </footer>
   );
