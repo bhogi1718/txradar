@@ -48,7 +48,7 @@ describe("tron adapter", () => {
   });
 
   it("omits the key header when no key is configured", async () => {
-    await createTronAdapter(undefined).fetchTransactions(WALLET);
+    await createTronAdapter(undefined, { spacingMs: 0 }).fetchTransactions(WALLET);
     const [, init] = fetchMock.mock.calls[0]!;
     expect(init?.headers).not.toHaveProperty("TRON-PRO-API-KEY");
   });

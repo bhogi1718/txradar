@@ -13,7 +13,9 @@ type Params = { chain: string; address: string };
 function resolve(params: Params): { chain: Chain; address: string } | null {
   const chain = chainSchema.safeParse(params.chain);
   if (!chain.success) return null;
-  const address = decodeURIComponent(params.address);
+  // No valid address contains "%", so anything still encoded is simply not one.
+  // (decodeURIComponent would throw, and 500, on a malformed escape.)
+  const { address } = params;
   if (!isValidAddress(chain.data, address)) return null;
   return { chain: chain.data, address };
 }

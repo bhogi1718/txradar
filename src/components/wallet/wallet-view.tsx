@@ -1,6 +1,6 @@
 "use client";
 
-import { History, Info, Loader2, Search, X } from "lucide-react";
+import { History, Info, Loader2, Search, TriangleAlert, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -68,6 +68,39 @@ function useMinuteClock() {
     return () => clearInterval(id);
   }, []);
   return now;
+}
+
+const SOURCE_LABEL = { tokens: "token transfers", internal: "internal transfers" };
+
+function IncompleteNotice({
+  sources,
+  onRetry,
+  retrying,
+}: {
+  sources: (keyof typeof SOURCE_LABEL)[];
+  onRetry: () => void;
+  retrying: boolean;
+}) {
+  return (
+    <div
+      role="status"
+      className="flex flex-wrap items-center gap-2 rounded-lg border border-chain-btc/40 bg-chain-btc/10 px-3 py-2 text-xs"
+    >
+      <TriangleAlert className="size-3.5 shrink-0 text-chain-btc" />
+      <span className="flex-1">
+        The explorer didn&apos;t return {sources.map((s) => SOURCE_LABEL[s]).join(" or ")}
+        , so totals may be incomplete.
+      </span>
+      <button
+        type="button"
+        onClick={onRetry}
+        disabled={retrying}
+        className="inline-flex h-7 items-center rounded-md border border-border bg-surface px-2.5 font-medium outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+      >
+        {retrying ? "Retrying…" : "Retry"}
+      </button>
+    </div>
+  );
 }
 
 export function WalletView({
@@ -371,6 +404,14 @@ export function WalletView({
           )}
         </div>
       </div>
+
+      {query.incomplete && (
+        <IncompleteNotice
+          sources={query.incomplete}
+          onRetry={() => void query.refetch()}
+          retrying={query.isFetching}
+        />
+      )}
 
       <SectionBoundary name="summary">
         <SummaryStrip summary={summary} symbol={meta.symbol} usd={usdSummary} />

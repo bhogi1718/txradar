@@ -8,6 +8,7 @@ import {
   sortNewestFirst,
   type ChainAdapter,
   type FetchTransactionsOptions,
+  type IncompleteSource,
 } from "./adapter";
 import { sameAddress } from "./address";
 import { UpstreamError } from "./errors";
@@ -428,7 +429,13 @@ export function createEthereumAdapter(apiKey: string | undefined): ChainAdapter 
         return full && (page + 1) * limit <= MAX_WINDOW ? page + 1 : null;
       };
 
+      const incomplete: IncompleteSource[] = [
+        ...(tokens === undefined ? (["tokens"] as const) : []),
+        ...(internal === undefined ? (["internal"] as const) : []),
+      ];
+
       return {
+        ...(incomplete.length > 0 && { incomplete }),
         transactions: sortNewestFirst(
           transactionListSchema.parse(
             mergeTokenTransfers([...nativeTxs, ...internalTxs], tokenTxs),

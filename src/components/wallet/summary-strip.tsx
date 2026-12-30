@@ -24,7 +24,7 @@ function Tile({
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-xl border bg-card/70 p-4 backdrop-blur",
+        "relative overflow-hidden rounded-xl border bg-card/70 p-3 backdrop-blur sm:p-4",
         emphasis ? "border-primary/30" : "border-border/70",
       )}
     >
@@ -45,7 +45,7 @@ function Tile({
         </span>
       </div>
       <div className="mt-3 truncate">{value}</div>
-      <div className="mt-1 truncate text-xs text-muted-foreground">{sub}</div>
+      <div className="mt-1 text-xs leading-snug text-muted-foreground">{sub}</div>
     </div>
   );
 }
@@ -72,7 +72,7 @@ export function SummaryStrip({
   const netTone = summary.net > 0 ? "in" : summary.net < 0 ? "out" : "neutral";
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       <Tile
         emphasis
         label="Net flow"
@@ -81,7 +81,7 @@ export function SummaryStrip({
         value={
           <span
             className={cn(
-              "mono-data text-2xl font-semibold",
+              "mono-data text-lg font-semibold sm:text-2xl",
               netTone === "in" && "text-inflow",
               netTone === "out" && "text-outflow",
             )}
@@ -111,7 +111,7 @@ export function SummaryStrip({
         icon={<ArrowDownLeft className="size-3.5" />}
         tone="in"
         value={
-          <span className="mono-data text-2xl font-semibold">
+          <span className="mono-data text-lg font-semibold sm:text-2xl">
             {formatAmount(summary.inflow)}{" "}
             <span className="text-sm font-normal text-muted-foreground">{symbol}</span>
           </span>
@@ -128,7 +128,7 @@ export function SummaryStrip({
         icon={<ArrowUpRight className="size-3.5" />}
         tone="out"
         value={
-          <span className="mono-data text-2xl font-semibold">
+          <span className="mono-data text-lg font-semibold sm:text-2xl">
             {formatAmount(summary.outflow)}{" "}
             <span className="text-sm font-normal text-muted-foreground">{symbol}</span>
           </span>
@@ -144,7 +144,7 @@ export function SummaryStrip({
         label="Fees paid"
         icon={<Flame className="size-3.5" />}
         value={
-          <span className="mono-data text-2xl font-semibold">
+          <span className="mono-data text-lg font-semibold sm:text-2xl">
             {formatAmount(summary.fees)}{" "}
             <span className="text-sm font-normal text-muted-foreground">{symbol}</span>
           </span>

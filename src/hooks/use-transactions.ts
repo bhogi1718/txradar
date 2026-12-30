@@ -59,6 +59,8 @@ export function useTransactions(
     transactions,
     /** When the newest page was fetched from the explorer. */
     fetchedAt: first?.fetchedAt,
+    /** Lists missing from the newest request; a later successful page clears it. */
+    incomplete: query.data?.pages.at(-1)?.incomplete,
     cached: first?.cached ?? false,
     pageCount: query.data?.pages.length ?? 0,
   };

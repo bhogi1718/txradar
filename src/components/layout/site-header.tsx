@@ -38,7 +38,7 @@ export function SiteHeader({ showSearch = false }: { showSearch?: boolean }) {
               <span className="absolute inline-flex size-full animate-radar-ping rounded-full bg-primary/60" />
               <span className="relative inline-flex size-2 rounded-full bg-primary" />
             </span>
-            <span className="mono-data tracking-wider uppercase">local</span>
+            <span className="mono-data tracking-wider uppercase">live</span>
           </div>
         </div>
       </div>

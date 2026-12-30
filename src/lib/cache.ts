@@ -16,6 +16,9 @@ type Entry<V> = { value: V; expiresAt: number };
 export type TtlCacheOptions = {
   /** Max entries before least-recently-inserted are evicted. */
   maxEntries?: number;
+  /** With `weigh`, the total weight to keep: a size bound when entries vary widely. */
+  maxWeight?: number;
+  weigh?: (value: unknown) => number;
   /** Clock override for tests. */
   now?: () => number;
 };
@@ -27,10 +30,15 @@ export class TtlCache<V = unknown> {
   private readonly inflight = new Map<string, Promise<V>>();
   private readonly maxEntries: number;
   private readonly now: () => number;
+  private readonly maxWeight: number;
+  private readonly weigh: (value: V) => number;
+  private weight = 0;
 
   constructor(options: TtlCacheOptions = {}) {
     this.maxEntries = options.maxEntries ?? 500;
     this.now = options.now ?? Date.now;
+    this.maxWeight = options.maxWeight ?? Infinity;
+    this.weigh = options.weigh ?? (() => 0);
   }
 
   get(key: string): CacheLookup<V> | undefined {
@@ -38,7 +46,7 @@ export class TtlCache<V = unknown> {
     if (!entry) return undefined;
     const t = this.now();
     if (entry.expiresAt <= t) {
-      this.entries.delete(key);
+      this.delete(key);
       return undefined;
     }
     return { value: entry.value, hit: true, ageMs: 0 };
@@ -47,22 +55,26 @@ export class TtlCache<V = unknown> {
   set(key: string, value: V, ttlMs: number): void {
     if (ttlMs <= 0) return;
     // Re-insert so Map iteration order doubles as insertion-recency order.
-    this.entries.delete(key);
+    this.delete(key);
     this.entries.set(key, { value, expiresAt: this.now() + ttlMs });
-    while (this.entries.size > this.maxEntries) {
+    this.weight += this.weigh(value);
+    while (this.entries.size > this.maxEntries || this.weight > this.maxWeight) {
       const oldest = this.entries.keys().next().value;
       if (oldest === undefined) break;
-      this.entries.delete(oldest);
+      this.delete(oldest);
     }
   }
 
   delete(key: string): void {
+    const entry = this.entries.get(key);
+    if (entry) this.weight -= this.weigh(entry.value);
     this.entries.delete(key);
   }
 
   clear(): void {
     this.entries.clear();
     this.inflight.clear();
+    this.weight = 0;
   }
 
   get size(): number {
@@ -75,7 +87,7 @@ export class TtlCache<V = unknown> {
    */
   async getOrLoad(
     key: string,
-    ttlMs: number,
+    ttlMs: number | ((value: V) => number),
     load: () => Promise<V>,
   ): Promise<CacheLookup<V>> {
     const cached = this.get(key);
@@ -88,7 +100,7 @@ export class TtlCache<V = unknown> {
     }
 
     const value = await pending;
-    this.set(key, value, ttlMs);
+    this.set(key, value, typeof ttlMs === "function" ? ttlMs(value) : ttlMs);
     return { value, hit: false, ageMs: 0 };
   }
 }
